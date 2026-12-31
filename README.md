@@ -56,7 +56,7 @@ Both `make up` and `make test` check out the version of the application that thi
 
 ## Development
 
-To write and debug tests, run them with Node.js 20+ on your machine, against the application in Docker:
+To write and debug tests, run them with Node.js 22+ on your machine, against the application in Docker:
 
 ```bash
 make up
@@ -203,7 +203,7 @@ brew install node
 **Verify:**
 
 ```bash
-node --version  # should print v20 or higher
+node --version  # should print v22 or higher
 ```
 
 Once node is available, run `npm install` from the repo root — husky wires itself up automatically via the `prepare` script. From that point on, every `git commit` will:
