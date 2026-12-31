@@ -49,7 +49,9 @@ function collectFlakyTests(suites: Suite[], prefix = ''): FlakyTest[] {
   });
 }
 
-const reportPath = path.resolve(__dirname, '../test-results/results.json');
+const reportPath = path.resolve(
+  process.argv[2] ?? path.join(__dirname, '../test-results/results.json')
+);
 
 if (!fs.existsSync(reportPath)) {
   console.error(`No test results found at ${reportPath}`);

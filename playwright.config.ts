@@ -11,7 +11,7 @@ export default defineConfig({
   // can't delete the folders that are mounted into it.
   outputDir: './test-results/artifacts',
   fullyParallel: true,
-  retries: process.env.CI ? 5 : 0,
+  retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
   timeout: 15_000,
   expect: { timeout: 5_000 },

@@ -73,18 +73,19 @@ PRECLEAN=true npm test
 
 ### Named scripts
 
-| Script                    | What it runs                               |
-| ------------------------- | ------------------------------------------ |
-| `npm test`                | All tests                                  |
-| `npm run test:smoke`      | `@smoke` tests only                        |
-| `npm run test:regression` | `@regression` tests only                   |
-| `npm run test:headed`     | All tests in headed mode                   |
-| `npm run test:debug`      | All tests in debug mode                    |
-| `npm run check:flaky`     | Fail if any test passed only after retries |
-| `npm run lint`            | Check for lint errors                      |
-| `npm run lint:fix`        | Auto-fix lint errors                       |
-| `npm run format`          | Format all files with Prettier             |
-| `npm run format:check`    | Check formatting without writing           |
+| Script                     | What it runs                               |
+| -------------------------- | ------------------------------------------ |
+| `npm test`                 | All tests                                  |
+| `npm run test:smoke`       | `@smoke` tests only                        |
+| `npm run test:regression`  | `@regression` tests only                   |
+| `npm run test:headed`      | All tests in headed mode                   |
+| `npm run test:debug`       | All tests in debug mode                    |
+| `npm run check:flaky`      | Fail if any test passed only after retries |
+| `npm run test:check-flaky` | Test `check:flaky` on saved results        |
+| `npm run lint`             | Check for lint errors                      |
+| `npm run lint:fix`         | Auto-fix lint errors                       |
+| `npm run format`           | Format all files with Prettier             |
+| `npm run format:check`     | Check formatting without writing           |
 
 ### Run a specific browser
 
@@ -156,7 +157,7 @@ FRONTEND_PORT=4200 make test
 
 The framework ships with a GitHub Actions workflow (`.github/workflows/playwright.yml`) that:
 
-1. Runs ESLint and Prettier checks (tests are blocked if this fails)
+1. Runs ESLint and Prettier checks, and tests `check:flaky` on saved results (the UI tests are blocked if this fails)
 2. Checks out the repo with submodules
 3. Spins up the full stack via Docker Compose (when targeting localhost)
 4. Builds and runs the Playwright container (smoke tests only)

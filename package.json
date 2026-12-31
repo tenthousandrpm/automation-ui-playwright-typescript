@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:flaky": "ts-node scripts/check-flaky.ts",
+    "test:check-flaky": "ts-node scripts/check-flaky.test.ts",
     "prepare": "husky"
   },
   "lint-staged": {
