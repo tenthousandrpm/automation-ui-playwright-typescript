@@ -31,6 +31,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # The first request of the test setup, so it shows that the tests can start.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/csrf/', timeout=4)
+      interval: 2s
+      timeout: 5s
+      retries: 60
 
   frontend:
     build:
@@ -42,6 +52,43 @@ services:
       - '${FRONTEND_PORT:-4100}:80'
     depends_on:
       - api
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--spider', 'http://127.0.0.1/']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Only runs when asked for: `make test`, or `docker compose run --rm tests`.
+  tests:
+    profiles: [tests]
+    build: .
+    # The frontend is built to call the API on localhost, so the browsers must find it there too.
+    network_mode: host
+    user: ${RUN_AS:-1000:1000}
+    # Ends the browsers' processes.
+    init: true
+    environment:
+      # The user above has no home directory in the image, and Firefox needs one.
+      HOME: /tmp
+      CI: ${CI:-}
+      HEADLESS: 'true'
+      BASE_URL: http://localhost:${FRONTEND_PORT:-4100}
+      API_URL: http://localhost:${API_PORT:-8000}/api
+      TEST_USER_USERNAME: ${TEST_USER_USERNAME:-testuser}
+      TEST_USER_EMAIL: ${TEST_USER_EMAIL:-test@example.com}
+      TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-password123}
+      ARTICLE_AUTHOR_USERNAME: ${ARTICLE_AUTHOR_USERNAME:-articleauthor}
+      ARTICLE_AUTHOR_EMAIL: ${ARTICLE_AUTHOR_EMAIL:-author@example.com}
+      ARTICLE_AUTHOR_PASSWORD: ${ARTICLE_AUTHOR_PASSWORD:-password123}
+    volumes:
+      - ./playwright-report:/app/playwright-report
+      - ./test-results:/app/test-results
+      - ./allure-results:/app/allure-results
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
 
 volumes:
   db_data:

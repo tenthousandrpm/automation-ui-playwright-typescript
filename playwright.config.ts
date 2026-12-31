@@ -7,6 +7,9 @@ dotenv.config();
 export default defineConfig({
   globalSetup: './config/global-setup',
   testDir: './tests',
+  // A subfolder, because Playwright deletes this folder before each run, and the test container
+  // can't delete the folders that are mounted into it.
+  outputDir: './test-results/artifacts',
   fullyParallel: true,
   retries: process.env.CI ? 5 : 0,
   workers: process.env.CI ? 2 : undefined,
