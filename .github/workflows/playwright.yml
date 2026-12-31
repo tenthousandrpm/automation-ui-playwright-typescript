@@ -49,21 +49,7 @@ jobs:
 
       - name: Start local services
         if: startsWith(env.BASE_URL, 'http://localhost')
-        run: docker compose up -d --build
-
-      - name: Wait for frontend to be ready
-        if: startsWith(env.BASE_URL, 'http://localhost')
-        run: |
-          echo "Waiting for frontend at $BASE_URL..."
-          timeout 120 bash -c 'until curl -sf "$BASE_URL" > /dev/null 2>&1; do sleep 2; done'
-          echo "Frontend is ready"
-
-      - name: Wait for API to be ready
-        if: startsWith(env.BASE_URL, 'http://localhost')
-        run: |
-          echo "Waiting for API at $API_URL..."
-          timeout 120 bash -c 'until curl -s "$API_URL" > /dev/null 2>&1; do sleep 2; done'
-          echo "API is ready"
+        run: docker compose up --build --detach --wait
 
       - name: Validate required secrets
         run: |
@@ -85,27 +71,22 @@ jobs:
         run: docker exec ${{ env.COMPOSE_PROJECT_NAME }}-api-1 python manage.py flush --no-input
 
       - name: Build test image
-        run: docker build -t playwright-tests .
+        run: docker compose build tests
 
+      # --no-deps, because the target can be another environment.
       - name: Run tests
         run: |
-          docker run --rm \
-            --network host \
-            -e CI=true \
-            -e COMPOSE_PROJECT_NAME=${{ env.COMPOSE_PROJECT_NAME }} \
-            -e BASE_URL=${{ env.BASE_URL }} \
-            -e API_URL=${{ env.API_URL }} \
-            -e HEADLESS=true \
-            -e TEST_USER_USERNAME=${{ secrets.TEST_USER_USERNAME || 'testuser' }} \
-            -e TEST_USER_EMAIL=${{ secrets.TEST_USER_EMAIL }} \
-            -e TEST_USER_PASSWORD=${{ secrets.TEST_USER_PASSWORD }} \
-            -e ARTICLE_AUTHOR_USERNAME=${{ secrets.ARTICLE_AUTHOR_USERNAME || 'articleauthor' }} \
-            -e ARTICLE_AUTHOR_EMAIL=${{ secrets.ARTICLE_AUTHOR_EMAIL }} \
-            -e ARTICLE_AUTHOR_PASSWORD=${{ secrets.ARTICLE_AUTHOR_PASSWORD }} \
-            -v ${{ github.workspace }}/playwright-report:/app/playwright-report \
-            -v ${{ github.workspace }}/test-results:/app/test-results \
-            -v ${{ github.workspace }}/allure-results:/app/allure-results \
-            playwright-tests --grep @smoke
+          mkdir -p playwright-report test-results allure-results
+          RUN_AS="$(id -u):$(id -g)" docker compose run --rm --no-deps \
+            -e BASE_URL -e API_URL \
+            tests --grep @smoke
+        env:
+          TEST_USER_USERNAME: ${{ secrets.TEST_USER_USERNAME }}
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          ARTICLE_AUTHOR_USERNAME: ${{ secrets.ARTICLE_AUTHOR_USERNAME }}
+          ARTICLE_AUTHOR_EMAIL: ${{ secrets.ARTICLE_AUTHOR_EMAIL }}
+          ARTICLE_AUTHOR_PASSWORD: ${{ secrets.ARTICLE_AUTHOR_PASSWORD }}
 
       - name: Check for flaky tests
         if: always()

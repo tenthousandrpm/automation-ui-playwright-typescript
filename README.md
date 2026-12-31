@@ -18,24 +18,33 @@ The test suite runs against the [RealWorld](https://github.com/realworld-apps/re
 ├── fixtures/           # Custom Playwright fixtures
 ├── pages/              # Page Object Models
 ├── tests/              # Test specs
+├── apps/               # The application under test (Git submodules)
 ├── Dockerfile          # Playwright test runner image
-├── playwright.config.ts
-└── docker-compose.yml
+├── docker-compose.yml  # The application and the test runner
+├── Makefile            # Commands to run everything with Docker
+└── playwright.config.ts
 ```
 
 ## Getting Started
 
-### Prerequisites
-
-- [Docker](https://www.docker.com/) and Docker Compose
-- Node.js 20+
-
-### 1. Start the application
+You need Git, [Docker](https://www.docker.com/) with Docker Compose, and Make. Node.js and the browsers run in a container, which uses the host's network. On Docker Desktop, [enable host networking](https://docs.docker.com/engine/network/drivers/host/#docker-desktop) first.
 
 ```bash
-cp .env.example .env
-docker compose up --build
+git clone https://github.com/tenthousandrpm/automation-ui-playwright-typescript.git
+cd automation-ui-playwright-typescript
+make test
 ```
+
+`make test` fetches the application, starts it, and runs the whole suite in Chromium, Firefox and WebKit. The first run takes several minutes, because it builds the images. Afterwards, open `playwright-report/index.html` in a browser to see the results.
+
+| Command                          | What it does                                     |
+| -------------------------------- | ------------------------------------------------ |
+| `make test`                      | Start the application and run all tests          |
+| `make test ARGS="--grep @smoke"` | The same, with options for `playwright test`     |
+| `make up`                        | Start the application and wait until it is ready |
+| `make down`                      | Stop the application and keep its data           |
+
+While the application runs, you can open it yourself:
 
 | Service  | URL                        |
 | -------- | -------------------------- |
@@ -43,11 +52,16 @@ docker compose up --build
 | API      | http://localhost:8000/api  |
 | API Docs | http://localhost:8000/docs |
 
-### 2. Run tests
+Both `make up` and `make test` check out the version of the application that this repo pins. If you work on a branch in `apps/`, switch back to it afterwards.
+
+## Development
+
+To write and debug tests, run them with Node.js 20+ on your machine, against the application in Docker:
 
 ```bash
+make up
 npm install
-npx playwright install
+npx playwright install --with-deps
 npm test
 ```
 
@@ -90,7 +104,7 @@ Each test run produces three reports:
 | Allure          | See below                        | Rich dashboard with trends     |
 | JUnit XML       | `test-results/junit-results.xml` | For CI/CD platform integration |
 
-**Allure report (devcontainer):**
+**Allure report (needs Java, which the devcontainer has):**
 
 ```bash
 npx allure generate allure-results --clean
@@ -114,7 +128,13 @@ The test fixtures use `GET /csrf/` on the backend to acquire Django's CSRF cooki
 
 ## Configuration
 
-Copy `.env.example` to `.env` and adjust as needed.
+The defaults for a local run are in `.env`. It is committed on purpose, because it holds no real secrets. To change a value, set an environment variable, which takes precedence over the file:
+
+```bash
+FRONTEND_PORT=4200 make test
+```
+
+`make test` always tests the application it starts, so it ignores `BASE_URL` and `API_URL` and uses the ports instead. It also ignores `HEADLESS` and `PRECLEAN`, because the container has no display and no access to Docker. With `npm test`, set `BASE_URL` and `API_URL` to match if you change a port.
 
 | Variable             | Default                     | Description                                          |
 | -------------------- | --------------------------- | ---------------------------------------------------- |
@@ -126,6 +146,7 @@ Copy `.env.example` to `.env` and adjust as needed.
 | `TEST_USER_EMAIL`    | `test@example.com`          | Test user seeded before suite runs                   |
 | `TEST_USER_PASSWORD` | `password123`               | Test user seeded before suite runs                   |
 | `FRONTEND_PORT`      | `4100`                      | Frontend port                                        |
+| `API_PORT`           | `8000`                      | Backend API port                                     |
 | `DB_USER`            | `postgres`                  | PostgreSQL user                                      |
 | `DB_PASSWORD`        | `postgres`                  | PostgreSQL password                                  |
 | `DB_NAME`            | `realworld`                 | PostgreSQL database name                             |
@@ -154,18 +175,17 @@ api_url:  https://staging.myapp.com/api
 
 When `base_url` is not localhost, the Docker Compose stack is skipped entirely.
 
-### Running the container locally
+### Running the container against a different target
+
+`--no-deps` runs only the test container, without starting the application:
 
 ```bash
-docker build -t playwright-tests .
-docker run --rm \
-  --network host \
-  -v $(pwd)/playwright-report:/app/playwright-report \
-  -v $(pwd)/test-results:/app/test-results \
-  -v $(pwd)/allure-results:/app/allure-results \
-  -e BASE_URL=http://localhost:4100 \
-  -e API_URL=http://localhost:8000/api \
-  playwright-tests
+docker compose build tests
+mkdir -p playwright-report test-results allure-results
+RUN_AS="$(id -u):$(id -g)" docker compose run --rm --no-deps \
+  -e BASE_URL=https://staging.myapp.com \
+  -e API_URL=https://staging.myapp.com/api \
+  tests
 ```
 
 ## Contributing
