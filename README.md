@@ -27,7 +27,7 @@ The test suite runs against the [RealWorld](https://github.com/realworld-apps/re
 
 ## Getting Started
 
-You need Git, [Docker](https://www.docker.com/) with Docker Compose, and Make. Node.js and the browsers run in a container.
+You need Git, [Docker](https://www.docker.com/) with Docker Compose, and Make. Node.js and the browsers run in a container, which uses the host's network. On Docker Desktop, [enable host networking](https://docs.docker.com/engine/network/drivers/host/#docker-desktop) first.
 
 ```bash
 git clone https://github.com/tenthousandrpm/automation-ui-playwright-typescript.git
@@ -40,7 +40,7 @@ make test
 | Command                          | What it does                                     |
 | -------------------------------- | ------------------------------------------------ |
 | `make test`                      | Start the application and run all tests          |
-| `make test ARGS="--grep @smoke"` | The same, with any options of `playwright test`  |
+| `make test ARGS="--grep @smoke"` | The same, with options for `playwright test`     |
 | `make up`                        | Start the application and wait until it is ready |
 | `make down`                      | Stop the application and keep its data           |
 
@@ -52,7 +52,7 @@ While the application runs, you can open it yourself:
 | API      | http://localhost:8000/api  |
 | API Docs | http://localhost:8000/docs |
 
-The test container uses the host's network. On Docker Desktop, [enable host networking](https://docs.docker.com/engine/network/drivers/host/#docker-desktop) first.
+Both `make up` and `make test` check out the version of the application that this repo pins. If you work on a branch in `apps/`, switch back to it afterwards.
 
 ## Development
 
@@ -134,7 +134,7 @@ The defaults for a local run are in `.env`. It is committed on purpose, because 
 FRONTEND_PORT=4200 make test
 ```
 
-`make test` always tests the application it starts, so it ignores `BASE_URL` and `API_URL` and uses the ports instead. With `npm test`, set `BASE_URL` and `API_URL` to match if you change a port.
+`make test` always tests the application it starts, so it ignores `BASE_URL` and `API_URL` and uses the ports instead. It also ignores `HEADLESS` and `PRECLEAN`, because the container has no display and no access to Docker. With `npm test`, set `BASE_URL` and `API_URL` to match if you change a port.
 
 | Variable             | Default                     | Description                                          |
 | -------------------- | --------------------------- | ---------------------------------------------------- |
