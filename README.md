@@ -120,8 +120,8 @@ Traces, screenshots, and videos are captured automatically on failure.
 
 Tests are tagged with `@smoke` or `@regression` using Playwright's annotation API:
 
-- **`@smoke`** — critical happy-path tests; run on every CI push/PR
-- **`@regression`** — broader coverage; run locally or on a scheduled basis
+- **`@smoke`** — critical happy-path tests; CI runs them on every pull request and every push to `main`
+- **`@regression`** — broader coverage; CI runs them once a week, together with the smoke tests
 
 ## Test setup requirements
 
@@ -160,10 +160,23 @@ The framework ships with a GitHub Actions workflow (`.github/workflows/playwrigh
 1. Runs ESLint and Prettier checks, and tests `check:flaky` on saved results (the UI tests are blocked if this fails)
 2. Checks out the repo with submodules
 3. Spins up the full stack via Docker Compose (when targeting localhost)
-4. Builds and runs the Playwright container (smoke tests only)
+4. Builds the Playwright container and runs the tests in it
 5. Fails the build if any test passed only after retries (`check:flaky`)
 6. Generates an Allure report from the raw results
 7. Uploads four downloadable artifacts: `playwright-report`, `allure-report`, `junit-results`, and `json-results`
+
+### What runs when
+
+| Trigger                              | Tests                                              |
+| ------------------------------------ | -------------------------------------------------- |
+| Pull request to `main`               | `@smoke`                                           |
+| Push to `main`                       | `@smoke`                                           |
+| Schedule, every Monday at 04:23 UTC  | All tests                                          |
+| Manual run (**Run workflow** button) | `@smoke`, or all tests if you set `tests` to `all` |
+
+All of them run in Chromium, Firefox and WebKit, and upload the same reports. A failing test makes the run fail.
+
+GitHub [disables the schedule](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) of a public repo after 60 days without activity. To enable it again, open the workflow in the **Actions** tab.
 
 ### Running against a different target
 
