@@ -3,9 +3,11 @@ import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { test } from 'node:test';
 
-// The saved results come from real Playwright runs with 2 retries, without their `config` part.
-function checkFlaky(savedResults: string) {
-  const file = path.join(__dirname, 'saved-results', savedResults);
+// Playwright's JSON reporter wrote the saved results, for a small example spec run with 2 retries.
+// Only their `config` part was removed. To record new ones, run a spec where one test fails until
+// its last retry (flaky), always fails (failed), or never fails (passed) in Firefox only.
+function checkFlaky(fileName: string) {
+  const file = path.join(__dirname, 'saved-results', fileName);
   const { status, stdout, stderr } = spawnSync(
     'npm',
     ['run', '--silent', 'check:flaky', '--', file],
